@@ -1,4 +1,5 @@
-name: Build ItachiCord APK
+
+name: Build NaruRip APK
 
 on:
   workflow_dispatch:
@@ -14,16 +15,22 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Extract project ZIP
+      - name: Extract NaruRip Android Source
         run: |
           mkdir extracted
-          unzip -q ItachiCordV1_AIDE_Project.zip -d extracted
-          ROOT=$(find extracted -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit | xargs dirname)
+          unzip -q NaruRip_Android_SRC.zip -d extracted
+
+          ROOT=$(find extracted -type f \
+            \( -name settings.gradle -o -name settings.gradle.kts \) \
+            -print -quit | xargs -r dirname)
+
           if [ -z "$ROOT" ]; then
             echo "Gradle project not found in ZIP"
             exit 1
           fi
+
           echo "PROJECT_DIR=$ROOT" >> "$GITHUB_ENV"
+          echo "Found project: $ROOT"
 
       - name: Set up Java
         uses: actions/setup-java@v5
@@ -34,25 +41,32 @@ jobs:
       - name: Install Android SDK
         run: |
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+
           if [ ! -f "$SDKMANAGER" ]; then
-            SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)
+            SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" \
+              -name sdkmanager -type f | head -n 1)
           fi
+
           yes | "$SDKMANAGER" --licenses
-          "$SDKMANAGER" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+          "$SDKMANAGER" \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.2'
+          gradle-version: '8.9'
 
-      - name: Build APK
+      - name: Build NaruRip APK
         run: gradle --no-daemon assembleDebug
         working-directory: ${{ env.PROJECT_DIR }}
 
-      - name: Upload APK
+      - name: Upload NaruRip APK
         uses: actions/upload-artifact@v4
         with:
-          name: ItachiCord-APK
+          name: NaruRip-Android-APK
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           
